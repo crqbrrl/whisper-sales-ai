@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  sessions  Session[]
+}
+
+model Session {
+  id              String       @id @default(cuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id])
+  clientEmail     String
+  clientName      String?
+  clientCompany   String?
+  meetingUrl      String
+  recallBotId     String?
+  status          SessionStatus @default(PENDING)
+  startedAt       DateTime?
+  endedAt         DateTime?
+  createdAt       DateTime     @default(now())
+  transcriptLines TranscriptLine[]
+  suggestions     Suggestion[]
+  callSummary     String?
+
+  @@index([userId])
+  @@index([clientEmail])
+}
+
+model TranscriptLine {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id])
+  speaker   String
+  text      String
+  timestamp DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+model Suggestion {
+  id        String         @id @default(cuid())
+  sessionId String
+  session   Session        @relation(fields: [sessionId], references: [id])
+  type      SuggestionType
+  content   String
+  context   String?
+  createdAt DateTime       @default(now())
+
+  @@index([sessionId])
+}
+
+enum SessionStatus {
+  PENDING
+  JOINING
+  ACTIVE
+  ENDED
+  ERROR
+}
+
+enum SuggestionType {
+  DISCOVERY_QUESTION
+  OBJECTION_HANDLING
+  NEXT_STEP
+  INSIGHT
+  WARNING
+}
